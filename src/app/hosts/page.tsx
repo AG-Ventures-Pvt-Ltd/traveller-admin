@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
     Table,
     Card,
@@ -48,8 +48,10 @@ interface Host {
 }
 
 export default function HostsPage() {
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [searchInput, setSearchInput] = useState('');
     const [searchText, setSearchText] = useState('');
-    const [filteredHosts, setFilteredHosts] = useState<Host[]>([]);
     const [selectedHost, setSelectedHost] = useState<Host | null>(null);
     const [modalVisible, setModalVisible] = useState(false);
     const [createModalVisible, setCreateModalVisible] = useState(false);
@@ -59,8 +61,17 @@ export default function HostsPage() {
     const { data: hostsData, isLoading, refetch } = useGetData({
         key: ['hosts'],
         url: api.getHosts,
-        params: {},
+        params: { page, limit: pageSize, ...(searchText ? { search: searchText } : {}) },
     });
+
+    // axios body → ApiResponse { data: { data: Host[], totalItems } }
+    const hosts: Host[] = hostsData?.data?.data || [];
+    const total: number = hostsData?.data?.totalItems || 0;
+
+    const handleSearch = () => {
+        setPage(1);
+        setSearchText(searchInput.trim());
+    };
 
     const { mutate: verifyHost, isPending: isVerifying } = usePostData(api.verifyHost, {
         onSuccess: () => {
@@ -74,29 +85,6 @@ export default function HostsPage() {
             );
         },
     });
-
-    useEffect(() => {
-        // hostsData is the axios response; the JSON body is at .data
-        // The API returns { data: [...hosts] } so the array is at .data.data
-        const hosts: Host[] = (hostsData?.data?.data as Host[]) ||
-            (Array.isArray(hostsData?.data) ? (hostsData?.data as Host[]) : []);
-
-        if (!searchText) {
-            setFilteredHosts(hosts);
-            return;
-        }
-
-        const search = searchText.toLowerCase();
-        setFilteredHosts(
-            hosts.filter(
-                (host) =>
-                    host.email?.toLowerCase().includes(search) ||
-                    host.username?.toLowerCase().includes(search) ||
-                    host.fullName?.toLowerCase().includes(search) ||
-                    host.contactNumber?.toLowerCase().includes(search)
-            )
-        );
-    }, [hostsData, searchText]);
 
     const handleViewDetails = (host: Host) => {
         setSelectedHost(host);
@@ -313,10 +301,18 @@ export default function HostsPage() {
                         </div>
 
                         <Input
-                            placeholder="Search by name, email or username..."
+                            placeholder="Search by name, email, username or phone..."
                             prefix={<Search size={16} style={{ color: '#8c8c8c' }} />}
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
+                            value={searchInput}
+                            onChange={(e) => {
+                                setSearchInput(e.target.value);
+                                if (!e.target.value && searchText) {
+                                    setPage(1);
+                                    setSearchText('');
+                                }
+                            }}
+                            onPressEnter={handleSearch}
+                            allowClear
                             style={{
                                 width: '400px',
                                 background: 'rgba(255, 255, 255, 0.05)',
@@ -327,13 +323,19 @@ export default function HostsPage() {
 
                     <Table<Host>
                         columns={columns}
-                        dataSource={filteredHosts}
+                        dataSource={hosts}
                         loading={isLoading}
                         rowKey="_id"
                         pagination={{
-                            defaultPageSize: 20,
+                            current: page,
+                            pageSize,
+                            total,
                             showSizeChanger: true,
-                            showTotal: (total) => `Total ${total} hosts`,
+                            showTotal: (t) => `Total ${t} hosts`,
+                            onChange: (p, size) => {
+                                setPage(size !== pageSize ? 1 : p);
+                                setPageSize(size);
+                            },
                         }}
                         scroll={{ x: 'max-content' }}
                         style={{ background: 'transparent' }}

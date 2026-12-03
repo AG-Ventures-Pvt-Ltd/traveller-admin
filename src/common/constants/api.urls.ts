@@ -20,6 +20,7 @@ export const api = {
     getApiAnalyticsEndpointTrend: '/api/admin/v1/api-analytics/endpoint-trend',
 
     getBookings: '/api/client/v1/bookings/all',
+    getBookingReceipt: (id: string) => `/api/client/v1/bookings/${id}/receipt`,
 
     getHosts: '/api/admin/v1/hosts',
     createHost: '/api/admin/v1/hosts/create',

@@ -1,7 +1,11 @@
-import React from 'react';
-import { Modal, Typography, Tag, Descriptions, Space } from 'antd';
+import React, { useState } from 'react';
+import { Modal, Typography, Tag, Descriptions, Space, Button, message } from 'antd';
 import { formatDateTime } from '../../../common/utils/date';
 import { Booking } from '../constant';
+import { isAxiosError } from 'axios';
+import baseAPI from '../../../services/baseApi';
+import { api } from '../../../common/constants/api.urls';
+import { printReceipt } from '../receipt';
 
 const { Title, Text } = Typography;
 
@@ -12,7 +16,21 @@ interface BookingDetailModalProps {
 }
 
 const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ visible, onClose, booking }) => {
+    const [downloading, setDownloading] = useState(false);
+
     if (!booking) return null;
+
+    const handleReceipt = async () => {
+        setDownloading(true);
+        try {
+            const res = await baseAPI.get(api.getBookingReceipt(booking._id));
+            printReceipt(res.data.data);
+        } catch (error) {
+            message.error((isAxiosError(error) && error.response?.data?.message) || 'Could not generate receipt');
+        } finally {
+            setDownloading(false);
+        }
+    };
 
     const getStatusColor = (status: string): string => {
         if (!status) return 'default';
@@ -42,7 +60,11 @@ const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ visible, onClos
             }
             open={visible}
             onCancel={onClose}
-            footer={null}
+            footer={
+                <Button type="primary" loading={downloading} onClick={handleReceipt}>
+                    Download Receipt (PDF)
+                </Button>
+            }
             width={800}
             style={{ top: 20 }}
         >

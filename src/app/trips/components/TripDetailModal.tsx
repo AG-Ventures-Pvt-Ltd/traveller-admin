@@ -8,7 +8,7 @@ import {
 } from 'antd';
 import type { CollapseProps } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { CheckCircle, MapPin, Star, PlusCircle, Eye, Share2, Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle, MapPin, Star, PlusCircle, Eye, Share2, Pencil, Trash2, Download } from 'lucide-react';
 import { formatDate } from '../utils';
 import { usePostData } from '@/services/usePostData';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
@@ -1411,6 +1411,26 @@ interface TripDetailModalProps {
 }
 
 const TripDetailModal: React.FC<TripDetailModalProps> = ({ visible, onClose, trip, loading, onPublish, onTripUpdate }) => {
+    const [pdfLoading, setPdfLoading] = useState(false);
+
+    // Server renders the Wondrr-branded itinerary PDF; we just save the blob.
+    const downloadPdf = async (t: Trip) => {
+        setPdfLoading(true);
+        try {
+            const { data } = await baseAPI.get(api.getTripPdf(t._id), { responseType: 'blob', timeout: 120000 });
+            const url = URL.createObjectURL(data);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Wondrr - ${t.title}.pdf`;
+            a.click();
+            URL.revokeObjectURL(url);
+        } catch {
+            message.error('Could not generate the PDF');
+        } finally {
+            setPdfLoading(false);
+        }
+    };
+
     const tabItems = trip ? [
         { key: 'overview', label: 'Overview', children: <OverviewTab trip={trip} onTripUpdate={onTripUpdate} /> },
         { key: 'itinerary', label: `Itinerary (${trip.itinerary?.length || 0})`, children: <ItineraryTab itinerary={trip.itinerary} /> },
@@ -1448,8 +1468,11 @@ const TripDetailModal: React.FC<TripDetailModalProps> = ({ visible, onClose, tri
                 </div>
             ) : trip ? (
                 <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    {trip.status === 'in_review' && (
-                        <div style={{ textAlign: 'right' }}>
+                    <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
+                        <Button icon={<Download size={16} />} loading={pdfLoading} onClick={() => downloadPdf(trip)}>
+                            Download PDF
+                        </Button>
+                        {trip.status === 'in_review' && (
                             <Button
                                 type="primary"
                                 icon={<CheckCircle size={16} />}
@@ -1458,8 +1481,8 @@ const TripDetailModal: React.FC<TripDetailModalProps> = ({ visible, onClose, tri
                             >
                                 Publish Trip
                             </Button>
-                        </div>
-                    )}
+                        )}
+                    </Space>
                     <Tabs items={tabItems} defaultActiveKey="overview" />
                 </Space>
             ) : null}

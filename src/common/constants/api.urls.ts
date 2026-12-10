@@ -56,6 +56,7 @@ export const api = {
     getTrips: '/api/admin/v1/trips',
     getTripById: (id: string) => `/api/admin/v1/trips/${id}`,
     publishTrip: (id: string) => `/api/admin/v1/trips/${id}/publish`,
+    getTripPdf: (id: string) => `/api/admin/v1/trips/${id}/pdf`,
     updateTripCategories: (id: string) => `/api/admin/v1/trips/${id}/categories`,
     updateTripLocation: (id: string) => `/api/admin/v1/trips/${id}/location`,
     updateTripType: (id: string) => `/api/admin/v1/trips/${id}/type`,
